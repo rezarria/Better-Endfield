@@ -1,5 +1,6 @@
 #pragma once
 #include "bem.h"
+#include "path_utf8.h"
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
@@ -157,7 +158,7 @@ inline AsyncBemLoader::Lease::~Lease() {
 inline std::string AsyncBemLoader::Identity(const BemRequest& r) {
     std::string key;
     auto add = [&](const std::string& field) { key += std::to_string(field.size()) + ':' + field; };
-    add(r.key); add(r.revision); add(r.path.lexically_normal().generic_string());
+    add(r.key); add(r.revision); add(PathUtf8(r.path.lexically_normal()));
     add(r.appearance); add(r.parameters); add(r.resource_id);
     key += r.skip_validation ? '1' : '0';
     key += r.loading_optimization ? '1' : '0';
