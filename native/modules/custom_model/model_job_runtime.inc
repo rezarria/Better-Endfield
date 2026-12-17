@@ -35,7 +35,7 @@ struct ModelFileLease {
 std::unordered_map<std::string,std::weak_ptr<ModelFileLease>> g_model_file_leases;
 uint64_t g_model_file_epoch=0;
 std::shared_ptr<ModelFileLease> AcquireModelFileLease(const std::filesystem::path& path) {
-    const auto key=path.lexically_normal().generic_string();
+    const auto key=PathUtf8(path.lexically_normal());
     if (auto found=g_model_file_leases.find(key);found!=g_model_file_leases.end()) if (auto lease=found->second.lock()) return lease;
     auto lease=std::make_shared<ModelFileLease>(path);if (!lease->Valid()) return {};
     lease->epoch=++g_model_file_epoch;g_model_file_leases[key]=lease;
@@ -779,7 +779,7 @@ bool EnqueueResourceBuild(void* asset,const EnabledMod& mod,LoadPriority priorit
     auto job=std::make_unique<ModelBuildJob>();job->mod=mod;job->owner=OwnAdapter(*mod.adapter);
     job->priority=priority;job->scope.delivery_mode="frame-sliced";
     job->file_lease=AcquireModelFileLease(mod.package);
-    if (!job->file_lease) {Log("Model Job not queued: package unreadable "+mod.package.string());return true;}
+    if (!job->file_lease) {Log("Model Job not queued: package unreadable "+PathUtf8(mod.package));return true;}
     if (!job->target.Set(asset)) {Log("Model Job not queued: target weak reference failed");return true;}
     job->served=++g_model_service_serial;
     const bool cached=g_model_plans.contains(mod.selection_key);

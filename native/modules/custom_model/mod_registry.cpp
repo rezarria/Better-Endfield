@@ -1,5 +1,6 @@
 #include "mod_registry.h"
 #include "bem.h"
+#include "path_utf8.h"
 #include <map>
 #include <algorithm>
 #include <set>
@@ -162,7 +163,7 @@ bool ParseModRegistry(std::string_view ini,const std::filesystem::path& root,Mod
             const auto stamp=std::filesystem::last_write_time(path,file_error);
             const auto bytes=std::filesystem::file_size(path,file_error);
             const auto canonical=path.lexically_normal();
-            const std::string key=canonical.string()+"\n"+appearance+"\n"+parameters+"\n"+
+            const std::string key=PathUtf8(canonical)+"\n"+appearance+"\n"+parameters+"\n"+
                 (parsed.skip_validation?"unchecked":"checked")+"\n"+
                 (parsed.loading_optimization?"optimized":"normal")+"\n"+
                 FileTimeIdentity(stamp)+":"+std::to_string(bytes);

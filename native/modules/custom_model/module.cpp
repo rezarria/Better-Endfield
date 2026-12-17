@@ -9,6 +9,7 @@
 #include "model_content_identity.h"
 #include "native_mesh_layout.h"
 #include "mod_registry.h"
+#include "path_utf8.h"
 #include "resource_policy.h"
 #include "generic_model_matcher.h"
 #include "compat_registry.h"
@@ -824,7 +825,8 @@ std::filesystem::path Utf8Path(std::string_view value) {
     const int wide_count = MultiByteToWideChar(
         CP_UTF8, MB_ERR_INVALID_CHARS, value.data(),
         static_cast<int>(value.size()), nullptr, 0);
-    if (wide_count <= 0) return std::filesystem::path(std::string(value));
+    if (wide_count <= 0) return std::filesystem::path(
+        std::u8string_view(reinterpret_cast<const char8_t*>(value.data()),value.size()));
     std::wstring wide(static_cast<size_t>(wide_count), L'\0');
     MultiByteToWideChar(
         CP_UTF8, MB_ERR_INVALID_CHARS, value.data(),
@@ -1987,7 +1989,7 @@ bool TextureSamplerIdentity(void* texture,std::string& key) {
 std::string BemTextureContentIdentity(const BemPocData& bem,size_t index) {
     if (index>=bem.textures.size() || !bem.payload_source || bem.textures[index].payload_id==UINT32_MAX) return {};
     const auto& t=bem.textures[index];const auto& source=*bem.payload_source;
-    std::string key="bem-texture-v2\n"+source.path.lexically_normal().generic_string()+"\n";
+    std::string key="bem-texture-v2\n"+PathUtf8(source.path.lexically_normal())+"\n";
     const auto add=[&](const auto& value) { key.append(reinterpret_cast<const char*>(&value),sizeof(value)); };
     add(source.file_size);add(source.write_time);add(t.payload_id);add(t.payload_codec);add(t.payload_offset);add(t.payload_stored);
     add(t.info);key+=t.original_name;return key;
@@ -5595,8 +5597,7 @@ void __fastcall ResourcePump(void* method) {
 // UTF-8, not path::string(): package names are routinely non-ASCII and the
 // companion compares this against its own UTF-8 path text.
 std::string PackagePathUtf8(const std::filesystem::path& path) {
-    const auto bytes=path.u8string();
-    return std::string(reinterpret_cast<const char*>(bytes.data()),bytes.size());
+    return PathUtf8(path);
 }
 #if defined(_WIN32)
 void PublishAnimationDrivers(const std::filesystem::path& package) {
